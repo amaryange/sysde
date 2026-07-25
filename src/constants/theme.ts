@@ -17,6 +17,8 @@ export const Colors = {
     primary: '#146C43',
     primaryPressed: '#0F5934',
     onPrimary: '#ffffff',
+    brandSurface: '#146C43',
+    onBrandSurface: '#ffffff',
     leafAccent: '#4C9A5D',
     leafMuted: '#E4EFE2',
     statusPending: '#D6484A',
@@ -31,6 +33,11 @@ export const Colors = {
     primary: '#3DBA79',
     primaryPressed: '#2F9C63',
     onPrimary: '#00230F',
+    // Brand surfaces stay a deep green in both schemes: `primary` in dark is a
+    // bright mint, which is glaring as a full-page background — and its
+    // `onPrimary` counterpart is near-black, unreadable on deep green.
+    brandSurface: '#0F5934',
+    onBrandSurface: '#ffffff',
     leafAccent: '#2E5C3A',
     leafMuted: '#152018',
     statusPending: '#E8696B',
