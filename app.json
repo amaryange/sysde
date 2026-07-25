@@ -41,7 +41,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Autoriser SYSDE-HEVEA à accéder à votre position pour vous localiser sur la carte."
+          "locationWhenInUsePermission": "Autoriser SYSDE à accéder à votre position pour vous localiser sur la carte."
         }
       ]
     ],

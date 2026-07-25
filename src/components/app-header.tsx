@@ -17,7 +17,7 @@ export function AppHeader() {
         { backgroundColor: theme.primary, paddingTop: insets.top + Spacing.two },
       ]}>
       <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
-        SYSDE-HEVEA
+        SYSDE
       </ThemedText>
     </View>
   );
