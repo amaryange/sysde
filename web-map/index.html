@@ -701,8 +701,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
         .setView(CI_CENTER, CI_ZOOM);
 
       var baseLayers = {
-        plan: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
-          maxZoom: 20, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO'
+        plan: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19, attribution: '© OpenStreetMap'
         }),
         satellite: L.tileLayer(
           'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
