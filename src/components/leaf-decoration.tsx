@@ -1,62 +1,65 @@
+import { Image } from 'expo-image';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '@/hooks/use-theme';
+const HEVEA = require('@/assets/images/hevea_bg.png');
 
-type LeafClusterProps = {
+/** Intrinsic size of the cut-out photo, used to keep it undistorted. */
+const SOURCE_RATIO = 554 / 450;
+
+type LeafDecorationProps = {
   corner: 'topRight' | 'bottomLeft';
-  tone: 'accent' | 'muted' | 'onPrimary';
+  /** Width in px; height follows the photo's own ratio. */
+  width?: number;
+  opacity?: number;
   style?: ViewStyle;
 };
 
-const TONE_OPACITY: Record<LeafClusterProps['tone'], number> = {
-  accent: 1,
-  muted: 1,
-  onPrimary: 0.22,
-};
+/**
+ * The leaf bleeds off the side edge only, so it still reads as continuing past
+ * the screen rather than as a sticker dropped in the angle. Overhanging
+ * vertically as well cut visibly into the leaflets, so the block axis sits
+ * flush against the safe area instead.
+ */
+const OVERHANG_BLOCK = 0;
+const OVERHANG_INLINE = -0.28;
+const ROTATION = 22;
 
-type LeafSpec = {
-  size: number;
-  rotate: string;
-  top: number;
-  left: number;
-  opacity: number;
-};
-
-const LEAVES: LeafSpec[] = [
-  { size: 132, rotate: '-8deg', top: -30, left: 40, opacity: 1 },
-  { size: 108, rotate: '28deg', top: 10, left: 4, opacity: 0.85 },
-  { size: 86, rotate: '62deg', top: 46, left: -18, opacity: 0.7 },
-];
-
-export function LeafCluster({ corner, tone, style }: LeafClusterProps) {
-  const theme = useTheme();
-  const color = tone === 'accent' ? theme.leafAccent : tone === 'muted' ? theme.leafMuted : theme.onPrimary;
-  const toneOpacity = TONE_OPACITY[tone];
-  const flip = corner === 'bottomLeft';
+export function LeafCluster({ corner, width = 280, opacity = 0.45, style }: LeafDecorationProps) {
+  const insets = useSafeAreaInsets();
+  const isBottomLeft = corner === 'bottomLeft';
+  const height = width / SOURCE_RATIO;
+  const block = height * OVERHANG_BLOCK;
+  const inline = width * OVERHANG_INLINE;
 
   return (
     <View
       pointerEvents="none"
-      style={[styles.container, corner === 'topRight' ? styles.topRight : styles.bottomLeft, style]}>
-      {LEAVES.map((leaf, index) => (
-        <View
-          key={index}
-          style={[
-            styles.leaf,
-            {
-              width: leaf.size,
-              height: leaf.size,
-              backgroundColor: color,
-              opacity: leaf.opacity * toneOpacity,
-              top: flip ? undefined : leaf.top,
-              bottom: flip ? leaf.top : undefined,
-              left: flip ? undefined : leaf.left,
-              right: flip ? leaf.left : undefined,
-              transform: [{ rotate: flip ? `${180}deg` : '0deg' }, { rotate: leaf.rotate }],
-            },
-          ]}
-        />
-      ))}
+      // Clipped to the safe area rather than the screen: the leaf overhangs,
+      // and without this it would be cropped behind the status bar instead of
+      // stopping cleanly below it.
+      style={[
+        styles.container,
+        { top: insets.top, bottom: insets.bottom, left: insets.left, right: insets.right },
+        style,
+      ]}>
+      <Image
+        source={HEVEA}
+        contentFit="contain"
+        style={[
+          styles.leaf,
+          {
+            width,
+            height,
+            opacity,
+            top: isBottomLeft ? undefined : block,
+            bottom: isBottomLeft ? block : undefined,
+            left: isBottomLeft ? inline : undefined,
+            right: isBottomLeft ? undefined : inline,
+            transform: [{ rotate: `${isBottomLeft ? ROTATION + 180 : ROTATION}deg` }],
+          },
+        ]}
+      />
     </View>
   );
 }
@@ -64,22 +67,9 @@ export function LeafCluster({ corner, tone, style }: LeafClusterProps) {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    width: 180,
-    height: 180,
-  },
-  topRight: {
-    top: 0,
-    right: 0,
-  },
-  bottomLeft: {
-    bottom: 0,
-    left: 0,
+    overflow: 'hidden',
   },
   leaf: {
     position: 'absolute',
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 999,
-    borderBottomRightRadius: 0,
-    borderBottomLeftRadius: 999,
   },
 });
