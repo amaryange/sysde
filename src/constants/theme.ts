@@ -14,6 +14,13 @@ export const Colors = {
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
+    primary: '#146C43',
+    primaryPressed: '#0F5934',
+    onPrimary: '#ffffff',
+    leafAccent: '#4C9A5D',
+    leafMuted: '#E4EFE2',
+    statusPending: '#D6484A',
+    statusLate: '#D6A017',
   },
   dark: {
     text: '#ffffff',
@@ -21,6 +28,13 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
+    primary: '#3DBA79',
+    primaryPressed: '#2F9C63',
+    onPrimary: '#00230F',
+    leafAccent: '#2E5C3A',
+    leafMuted: '#152018',
+    statusPending: '#E8696B',
+    statusLate: '#E8BB4F',
   },
 } as const;
 
@@ -63,3 +77,4 @@ export const Spacing = {
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+export const TabletBreakpoint = 768;
