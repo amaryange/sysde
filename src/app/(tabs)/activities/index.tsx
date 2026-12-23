@@ -1,67 +1,85 @@
 import { useRouter, type Href } from 'expo-router';
-import type { SymbolViewProps } from 'expo-symbols';
-import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
+import { type ActivityIconName } from '@/components/activity-icon';
 import { AppHeader } from '@/components/app-header';
-import { ListCard } from '@/components/list-card';
+import { ModuleList } from '@/components/module-list';
+import { PlantationBanner } from '@/components/plantation-banner';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Spacing, TabletBreakpoint } from '@/constants/theme';
+import { BottomTabInset, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/auth-context';
+import { hasMeetingAccess } from '@/lib/meeting-permissions';
+import { hasPlantationAccess } from '@/lib/plantation-permissions';
+import { hasTrainingAccess } from '@/lib/training-permissions';
 
 const ACTIVITIES = [
   {
     title: "Programme d'activités",
     subtitle: "Contenu des différents programmes d'activités",
-    icon: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
+    icon: 'programme',
     route: '/activities/programme',
   },
   {
     title: 'Formation à la saignée',
     subtitle: 'Contenu de la formation initiale à la saignée',
-    icon: { ios: 'graduationcap.fill', android: 'school', web: 'school' },
+    icon: 'formation',
     route: '/activities/formation',
   },
   {
     title: 'Visite de plantation',
     subtitle: 'Contenu de la visite de plantation',
-    icon: { ios: 'leaf.fill', android: 'eco', web: 'eco' },
+    icon: 'plantation',
     route: '/activities/plantation',
   },
   {
     title: 'Rencontre technique',
     subtitle: 'Contenu de la rencontre technique',
-    icon: { ios: 'person.2.fill', android: 'group', web: 'group' },
+    icon: 'rencontre',
     route: '/activities/rencontre',
   },
 ] as const satisfies readonly {
   title: string;
   subtitle: string;
-  icon: SymbolViewProps['name'];
+  icon: ActivityIconName;
   route: Href;
 }[];
 
 export default function ActivitiesScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const isTablet = width >= TabletBreakpoint;
+  const { user } = useAuth();
+  const activities = ACTIVITIES.filter((activity) => {
+    if (activity.route === '/activities/formation') return hasTrainingAccess(user?.role);
+    if (activity.route === '/activities/plantation') return hasPlantationAccess(user?.role);
+    if (activity.route === '/activities/rencontre') return hasMeetingAccess(user?.role);
+    return true;
+  });
 
   return (
     <ThemedView style={styles.root}>
       <AppHeader />
+
+      {/* `flexGrow` rather than `flex` on the content: the banner and the list
+          stretch into whatever is left over, and the page falls back to
+          scrolling on a viewport too short to hold them at their minimums. */}
       <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          isTablet && styles.contentTablet,
-          { paddingBottom: BottomTabInset + Spacing.four },
-        ]}>
-        {ACTIVITIES.map((activity) => (
-          <ListCard
-            key={activity.title}
-            title={activity.title}
-            subtitle={activity.subtitle}
-            icon={activity.icon}
-            onPress={() => router.push(activity.route)}
-          />
-        ))}
+        contentContainerStyle={[styles.content, { paddingBottom: BottomTabInset + Spacing.four }]}
+        showsVerticalScrollIndicator={false}>
+        <PlantationBanner
+          eyebrow="PLANTATION D'HÉVÉAS"
+          title="Activités"
+          hint={`${activities.length} modules pour le suivi des planteurs`}
+        />
+
+        <ModuleList
+          variant="grid"
+          items={activities.map((activity) => ({
+            key: activity.title,
+            icon: activity.icon,
+            title: activity.title,
+            subtitle: activity.subtitle,
+            onPress: () => router.push(activity.route),
+          }))}
+        />
       </ScrollView>
     </ThemedView>
   );
@@ -72,13 +90,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.four,
-    gap: Spacing.three,
-  },
-  contentTablet: {
-    maxWidth: 700,
-    width: '100%',
-    alignSelf: 'center',
+    flexGrow: 1,
+    gap: Spacing.four,
   },
 });

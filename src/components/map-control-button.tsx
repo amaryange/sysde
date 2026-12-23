@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { ActivityIndicator, Platform, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -44,16 +44,11 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.two,
     alignItems: 'center',
     justifyContent: 'center',
-    ...Platform.select({
-      web: { boxShadow: '0 2px 6px rgba(0, 0, 0, 0.25)' },
-      default: {
-        shadowColor: '#000',
-        shadowOpacity: 0.25,
-        shadowRadius: 5,
-        shadowOffset: { width: 0, height: 2 },
-        elevation: 4,
-      },
-    }),
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
   },
   pressed: {
     opacity: 0.85,

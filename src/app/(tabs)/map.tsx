@@ -1,7 +1,8 @@
 import * as Location from 'expo-location';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { StyleSheet, View } from 'react-native';
+import { WebView, type WebViewHandle, type WebViewMessageEvent } from '@/components/web-view';
+import { toast } from 'sonner-native';
 
 import { AppHeader } from '@/components/app-header';
 import { type LeafletMessage } from '@/components/leaflet-map-html';
@@ -11,7 +12,7 @@ import { Spacing } from '@/constants/theme';
 import { ensureLocationPermission, getReliablePosition } from '@/lib/location';
 
 export default function MapScreen() {
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<WebViewHandle>(null);
   const [isSatellite, setIsSatellite] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
 
@@ -36,16 +37,18 @@ export default function MapScreen() {
     setIsLocating(true);
     try {
       if (!(await ensureLocationPermission())) {
-        Alert.alert('Localisation désactivée', "Autorisez l'accès à la position pour vous situer sur la carte.");
+        toast.error('Localisation désactivée', { description: "Autorisez l'accès à la position pour vous situer sur la carte." });
         return;
       }
       const position = await getReliablePosition(Location.Accuracy.Balanced);
       if (!position) {
-        Alert.alert('Position introuvable', 'Aucun signal GPS pour le moment. Réessayez en extérieur.');
+        toast.error('Position introuvable', { description: 'Aucun signal GPS pour le moment. Réessayez en extérieur.' });
         return;
       }
       const { latitude, longitude } = position.coords;
       inject(`window.SysdeMap.setUserLocation(${latitude}, ${longitude}, true)`);
+    } catch {
+      toast.error('Localisation impossible', { description: 'Impossible de lire la position. Réessayez dans un moment.' });
     } finally {
       setIsLocating(false);
     }
@@ -66,13 +69,13 @@ export default function MapScreen() {
 
         <View style={styles.controls} pointerEvents="box-none">
           <MapControlButton
-            icon={{ ios: 'square.3.layers.3d', android: 'layers', web: 'layers' }}
+            icon={{ ios: 'square.3.layers.3d', android: 'layers' }}
             onPress={handleToggleLayer}
             accessibilityLabel="Changer de fond de carte"
             active={isSatellite}
           />
           <MapControlButton
-            icon={{ ios: 'location', android: 'my_location', web: 'my_location' }}
+            icon={{ ios: 'location', android: 'my_location' }}
             onPress={handleLocate}
             accessibilityLabel="Me localiser"
             isBusy={isLocating}

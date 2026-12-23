@@ -38,7 +38,7 @@ export function FilterBar({
           },
         ]}>
         <SymbolView
-          name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+          name={{ ios: 'magnifyingglass', android: 'search' }}
           size={18}
           tintColor={theme.textSecondary}
         />
@@ -65,7 +65,7 @@ export function FilterBar({
           {sectionValue}
         </ThemedText>
         <SymbolView
-          name={{ ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }}
+          name={{ ios: 'chevron.down', android: 'expand_more' }}
           size={16}
           tintColor={theme.textSecondary}
         />

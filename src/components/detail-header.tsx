@@ -26,7 +26,7 @@ export function DetailHeader({ title, icon, onBack }: DetailHeaderProps) {
         accessibilityLabel="Retour"
         style={styles.backButton}>
         <SymbolView
-          name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
+          name={{ ios: 'chevron.left', android: 'arrow_back' }}
           size={22}
           tintColor={theme.onPrimary}
         />

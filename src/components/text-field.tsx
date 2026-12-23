@@ -1,36 +1,28 @@
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { useRef, useState } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+  type TextInputProps,
+} from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { useIsTablet } from '@/hooks/use-is-tablet';
 import { useTheme } from '@/hooks/use-theme';
 
 import { ThemedText } from './themed-text';
 
-/**
- * A veil over the brand surface rather than an opaque card, so the only solid
- * white on the screen stays the primary button. At 12% the blend keeps white
- * text around 5:1 against the green underneath — a heavier veil would lighten
- * the field and *lose* contrast, not gain it.
- */
-const BRAND_FILL = 'rgba(255, 255, 255, 0.12)';
-const BRAND_RING = 'rgba(255, 255, 255, 0.28)';
-const BRAND_ICON = 'rgba(255, 255, 255, 0.75)';
-const BRAND_PLACEHOLDER = 'rgba(255, 255, 255, 0.6)';
-
 type TextFieldProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
   label: string;
-  icon: React.ComponentProps<typeof SymbolView>['name'];
   isPassword?: boolean;
-  /** Recesses the field into a brand-coloured surface. */
-  onBrand?: boolean;
 };
 
 export function TextField({
   label,
-  icon,
   isPassword,
-  onBrand,
   value,
   onChangeText,
   onFocus,
@@ -38,40 +30,52 @@ export function TextField({
   ...rest
 }: TextFieldProps) {
   const theme = useTheme();
+  const isTablet = useIsTablet();
+  const inputRef = useRef<TextInputInstance>(null);
   const [isFocused, setIsFocused] = useState(false);
   const [isSecure, setIsSecure] = useState(!!isPassword);
 
-  const surface = onBrand ? BRAND_FILL : theme.backgroundElement;
-  const content = onBrand ? theme.onBrandSurface : theme.text;
-  const iconColor = onBrand ? BRAND_ICON : theme.textSecondary;
   // Softened so the hint stays subordinate to the label above it.
-  const placeholderColor = onBrand ? BRAND_PLACEHOLDER : `${theme.textSecondary}CC`;
-  // A hairline at rest gives the veil an edge; focus resolves it to solid.
-  const restRing = onBrand ? BRAND_RING : 'transparent';
-  const focusRing = onBrand ? theme.onBrandSurface : theme.primary;
+  const placeholderColor = `${theme.textSecondary}CC`;
+  // Outlined rather than filled, so the field reads on the light sheet without
+  // competing with the solid brand button below it.
+  const restRing = theme.backgroundSelected;
 
   return (
     <View style={styles.wrapper}>
-      <ThemedText
-        type="small"
-        themeColor={onBrand ? 'onBrandSurface' : 'textSecondary'}
-        style={[styles.label, onBrand && styles.labelOnBrand]}>
-        {label}
-      </ThemedText>
+      {/* Focuses the input when the visible label is pressed. Marked
+          inaccessible so screen readers announce the field once — the input
+          already carries this text as its accessibilityLabel. */}
+      <Pressable onPress={() => inputRef.current?.focus()} accessible={false} hitSlop={6}>
+        <ThemedText type="smallBold" style={[styles.label, isTablet && styles.labelTablet]}>
+          {label}
+        </ThemedText>
+      </Pressable>
       <View
         style={[
           styles.field,
+          isTablet && styles.fieldTablet,
+          rest.multiline && styles.fieldMultiline,
           {
-            backgroundColor: surface,
-            borderColor: isFocused ? focusRing : restRing,
+            backgroundColor: theme.background,
+            borderColor: isFocused ? theme.primary : restRing,
           },
+          // Read-only: drawn as a filled value rather than an open field.
+          rest.editable === false && { backgroundColor: theme.backgroundElement, borderColor: 'transparent' },
         ]}>
-        <SymbolView name={icon} size={18} tintColor={iconColor} />
         <TextInput
-          style={[styles.input, { color: content }]}
+          ref={inputRef}
+          style={[
+            styles.input,
+            isTablet && styles.inputTablet,
+            rest.multiline && styles.inputMultiline,
+            { color: theme.text },
+          ]}
           value={value}
           onChangeText={onChangeText}
           placeholderTextColor={placeholderColor}
+          selectionColor={theme.primary}
+          cursorColor={theme.primary}
           secureTextEntry={isPassword && isSecure}
           accessibilityLabel={label}
           onFocus={(event) => {
@@ -94,10 +98,9 @@ export function TextField({
               name={{
                 ios: isSecure ? 'eye' : 'eye.slash',
                 android: isSecure ? 'visibility' : 'visibility_off',
-                web: isSecure ? 'visibility' : 'visibility_off',
               }}
-              size={18}
-              tintColor={iconColor}
+              size={isTablet ? 22 : 18}
+              tintColor={theme.textSecondary}
             />
           </Pressable>
         )}
@@ -112,23 +115,48 @@ const styles = StyleSheet.create({
   },
   label: {
     paddingLeft: Spacing.one,
+    // Above the `smallBold` default: these name the field the agent is about
+    // to fill, so they carry more weight here than a secondary caption would.
+    fontSize: 16,
+    lineHeight: 22,
   },
-  labelOnBrand: {
-    opacity: 0.85,
+  labelTablet: {
+    fontSize: 20,
+    lineHeight: 28,
   },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    borderRadius: Spacing.three,
+    borderRadius: 16,
     borderWidth: 1.5,
     paddingHorizontal: Spacing.three,
-    height: 52,
+    height: 60,
+  },
+  fieldTablet: {
+    height: 72,
+    borderRadius: 18,
+    paddingHorizontal: Spacing.four,
+  },
+  fieldMultiline: {
+    height: undefined,
+    minHeight: 112,
+    alignItems: 'flex-start',
+    paddingVertical: Spacing.three,
   },
   input: {
     flex: 1,
     height: '100%',
     fontSize: 16,
     fontWeight: '500',
+  },
+  inputMultiline: {
+    height: undefined,
+    minHeight: 80,
+    textAlignVertical: 'top',
+    paddingTop: 0,
+  },
+  inputTablet: {
+    fontSize: 19,
   },
 });
