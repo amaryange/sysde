@@ -684,6 +684,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
       70% { box-shadow: 0 0 0 16px rgba(47,123,246,0); }
       100% { box-shadow: 0 0 0 0 rgba(47,123,246,0); }
     }
+    .zone-label { background: rgba(255,255,255,0.92); border: none; border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25); color: #7a4100; font: 600 11px/1.2 system-ui, sans-serif;
+      padding: 3px 6px; white-space: nowrap; }
+    .zone-label:before { display: none; }
+    /* Hidden, not display:none: Leaflet centres a label on its measured size. */
+    .hide-zone-labels .zone-label { visibility: hidden; }
+    .zone-popup { font: 13px/1.35 system-ui, sans-serif; }
+    .zone-popup strong { display: block; font-size: 14px; }
+    .zone-popup span { color: #555; }
   </style>
 </head>
 <body>
@@ -714,6 +723,27 @@ svg.leaflet-image-layer.leaflet-interactive path {
       baseLayers.plan.addTo(map);
 
       var userMarker = null;
+
+      // --- Zones the agent has access to ---------------------------------------
+      var ZONE_COLOR = '#D97706';
+      var ZONE_LABEL_MIN_ZOOM = 14;
+      var zoneLayer = L.layerGroup().addTo(map);
+      var zoneBounds = null;
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      // Names would pile up at regional zoom; show them once the circles are readable.
+      function updateZoneLabels() {
+        var container = map.getContainer();
+        if (map.getZoom() < ZONE_LABEL_MIN_ZOOM) container.classList.add('hide-zone-labels');
+        else container.classList.remove('hide-zone-labels');
+      }
+      map.on('zoomend', updateZoneLabels);
+      updateZoneLabels();
 
       function post(msg) {
         var payload = JSON.stringify(msg);
@@ -788,6 +818,29 @@ svg.leaflet-image-layer.leaflet-interactive path {
           points.push(L.latLng(lat, lng));
           redraw();
           if (center) map.panTo([lat, lng]);
+        },
+        /** zones: [{ name, label, section, lat, lng, radius }]; fit: zoom onto them. */
+        setZones: function (zones, fit) {
+          zoneLayer.clearLayers();
+          zoneBounds = null;
+          (zones || []).forEach(function (zone) {
+            var circle = L.circle([zone.lat, zone.lng], {
+              radius: zone.radius, color: ZONE_COLOR, weight: 2, dashArray: '6 5',
+              fillColor: ZONE_COLOR, fillOpacity: 0.12
+            }).addTo(zoneLayer);
+            circle.bindTooltip(escapeHtml(zone.label || zone.name), { permanent: true, direction: 'center', className: 'zone-label' });
+            circle.bindPopup('<div class="zone-popup"><strong>' + escapeHtml(zone.name) + '</strong><span>Section '
+              + escapeHtml(zone.section) + '</span></div>');
+            var bounds = circle.getBounds();
+            zoneBounds = zoneBounds ? zoneBounds.extend(bounds) : L.latLngBounds(bounds.getSouthWest(), bounds.getNorthEast());
+          });
+          if (fit) this.fitZones();
+        },
+        fitZones: function () {
+          if (!zoneBounds) return;
+          // The first call can come before the WebView has measured the page.
+          map.invalidateSize();
+          map.flyToBounds(zoneBounds, { padding: [40, 40], maxZoom: 16, duration: 0.8 });
         },
         undo: function () { points.pop(); redraw(); },
         clear: function () { points = []; redraw(); },
