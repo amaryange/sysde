@@ -1,52 +1,94 @@
 import { useRouter, type Href } from 'expo-router';
-import type { SymbolViewProps } from 'expo-symbols';
-import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import { toast } from 'sonner-native';
 
-import { DetailHeader } from '@/components/detail-header';
-import { ListCard } from '@/components/list-card';
+import { type ActivityIconName } from '@/components/activity-icon';
+import { AppHeader } from '@/components/app-header';
+import { ModuleList } from '@/components/module-list';
+import { PlantationBanner } from '@/components/plantation-banner';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Spacing, TabletBreakpoint } from '@/constants/theme';
+import { BottomTabInset, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/auth-context';
+import { canAccessPlantation, type PlantationActivity } from '@/lib/plantation-permissions';
 
 const ITEMS = [
   {
     title: 'Visite de plantation',
-    icon: { ios: 'leaf.fill', android: 'eco', web: 'eco' },
+    activity: 'visits',
+    subtitle: 'Relevé des visites par plantation',
+    icon: 'plantation',
     route: '/activities/plantation/visits',
   },
   {
+    title: "Visite d'intervention",
+    activity: 'intervention',
+    subtitle: 'Suivi des interventions réalisées sur la plantation',
+    icon: 'intervention',
+  },
+  {
+    title: 'Visite de conformité',
+    activity: 'conformite',
+    subtitle: 'Contrôle de conformité de la plantation',
+    icon: 'conformite',
+    route: '/activities/plantation/conformite',
+  },
+  {
     title: 'Découverte du verger',
-    icon: { ios: 'mountain.2.fill', android: 'landscape', web: 'landscape' },
+    activity: 'verger',
+    subtitle: 'Relevé GPS du périmètre',
+    icon: 'verger',
     route: '/activities/plantation/verger',
   },
-] as const satisfies readonly { title: string; icon: SymbolViewProps['name']; route: Href | undefined }[];
+] as const satisfies readonly {
+  title: string;
+  activity: PlantationActivity;
+  subtitle: string;
+  icon: ActivityIconName;
+  route?: Href;
+}[];
 
-export default function PlantationVisitScreen() {
+export default function PlantationMenuScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const isTablet = width >= TabletBreakpoint;
+  const { user } = useAuth();
+  const items = ITEMS.filter((item) => canAccessPlantation(user?.role, item.activity));
+
+  function openItem(item: (typeof ITEMS)[number]) {
+    if ('route' in item) {
+      router.push(item.route);
+      return;
+    }
+
+    toast.info(item.title, { description: `Le contenu du module « ${item.title} » sera ajouté à la prochaine étape.` });
+  }
 
   return (
     <ThemedView style={styles.root}>
-      <DetailHeader
-        title="Visite de plantation"
-        icon={{ ios: 'leaf.fill', android: 'eco', web: 'eco' }}
-        onBack={() => router.back()}
-      />
+      <AppHeader />
 
       <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          isTablet && styles.contentTablet,
-          { paddingBottom: BottomTabInset + Spacing.four },
-        ]}>
-        {ITEMS.map((item) => (
-          <ListCard
-            key={item.title}
-            title={item.title}
-            icon={item.icon}
-            onPress={item.route ? () => router.push(item.route) : undefined}
-          />
-        ))}
+        contentContainerStyle={[styles.content, { paddingBottom: BottomTabInset + Spacing.four }]}
+        showsVerticalScrollIndicator={false}>
+        <PlantationBanner
+          eyebrow="ACTIVITÉS"
+          title="Visite de plantation"
+          hint={`${user?.roleLabel} · ${items.length} module${items.length > 1 ? 's' : ''} de terrain`}
+          onBack={() => router.back()}
+          scene="releve"
+        />
+
+        {/* Both entries inherit the plantation module's laterite accent from
+            the main Activities screen, so the parent colour remains visible
+            throughout the drill-down. */}
+        <ModuleList
+          items={items.map((item) => ({
+            key: item.title,
+            icon: item.icon,
+            title: item.title,
+            subtitle: item.subtitle,
+            accent: 'laterite' as const,
+            onPress: () => openItem(item),
+          }))}
+        />
       </ScrollView>
     </ThemedView>
   );
@@ -57,13 +99,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.four,
-    gap: Spacing.three,
-  },
-  contentTablet: {
-    maxWidth: 700,
-    width: '100%',
-    alignSelf: 'center',
+    flexGrow: 1,
+    gap: Spacing.four,
   },
 });

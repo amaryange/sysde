@@ -2,7 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { WebView, type WebViewHandle, type WebViewMessageEvent } from '@/components/web-view';
+import { toast } from 'sonner-native';
 
 import { type LeafletMessage } from '@/components/leaflet-map-html';
 import { MapControlButton } from '@/components/map-control-button';
@@ -29,7 +30,7 @@ export default function PlantationCaptureScreen() {
   const { plantation } = useLocalSearchParams<{ plantation: string }>();
   const title = plantation ?? 'Plantation';
 
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<WebViewHandle>(null);
   const watchRef = useRef<Location.LocationSubscription | null>(null);
 
   const [isSatellite, setIsSatellite] = useState(false);
@@ -58,7 +59,7 @@ export default function PlantationCaptureScreen() {
   const ensurePermission = useCallback(async () => {
     const granted = await ensureLocationPermission();
     if (!granted) {
-      Alert.alert('Localisation désactivée', "Autorisez l'accès à la position pour relever la plantation.");
+      toast.error('Localisation désactivée', { description: "Autorisez l'accès à la position pour relever la plantation." });
     }
     return granted;
   }, []);
@@ -81,7 +82,7 @@ export default function PlantationCaptureScreen() {
     if (!(await ensurePermission())) return;
     const position = await getReliablePosition(Location.Accuracy.High);
     if (!position) {
-      Alert.alert('Position indisponible', 'Aucun signal GPS. Activez la localisation et réessayez en extérieur.');
+      toast.error('Position indisponible', { description: 'Aucun signal GPS. Activez la localisation et réessayez en extérieur.' });
       return;
     }
     setAccuracy(position.coords.accuracy ?? null);
@@ -107,7 +108,7 @@ export default function PlantationCaptureScreen() {
       );
       setIsTracking(true);
     } catch {
-      Alert.alert('Suivi impossible', "Impossible de démarrer le suivi GPS. Vérifiez la localisation de l'appareil.");
+      toast.error('Suivi impossible', { description: "Impossible de démarrer le suivi GPS. Vérifiez la localisation de l'appareil." });
     }
   }, [isTracking, ensurePermission, inject, stopWatch]);
 
@@ -138,7 +139,7 @@ export default function PlantationCaptureScreen() {
     if (!(await ensurePermission())) return;
     const position = await getReliablePosition(Location.Accuracy.Balanced);
     if (!position) {
-      Alert.alert('Position indisponible', 'Aucun signal GPS pour le moment.');
+      toast.error('Position indisponible', { description: 'Aucun signal GPS pour le moment.' });
       return;
     }
     setAccuracy(position.coords.accuracy ?? null);
@@ -175,13 +176,13 @@ export default function PlantationCaptureScreen() {
 
         <View style={styles.controls} pointerEvents="box-none">
           <MapControlButton
-            icon={{ ios: 'square.3.layers.3d', android: 'layers', web: 'layers' }}
+            icon={{ ios: 'square.3.layers.3d', android: 'layers' }}
             onPress={handleToggleLayer}
             accessibilityLabel="Changer de fond de carte"
             active={isSatellite}
           />
           <MapControlButton
-            icon={{ ios: 'location', android: 'my_location', web: 'my_location' }}
+            icon={{ ios: 'location', android: 'my_location' }}
             onPress={handleLocate}
             accessibilityLabel="Me localiser"
           />

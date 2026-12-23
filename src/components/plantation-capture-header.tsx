@@ -27,7 +27,7 @@ export function PlantationCaptureHeader({ title, areaLabel, accuracyLabel, onBac
         accessibilityLabel="Retour"
         style={styles.backButton}>
         <SymbolView
-          name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
+          name={{ ios: 'chevron.left', android: 'arrow_back' }}
           size={22}
           tintColor={theme.onPrimary}
         />

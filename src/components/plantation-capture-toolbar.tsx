@@ -1,6 +1,6 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
@@ -64,29 +64,29 @@ export function PlantationCaptureToolbar({
 
   const actions: Action[] = [
     {
-      icon: { ios: 'mappin', android: 'location_on', web: 'location_on' },
+      icon: { ios: 'mappin', android: 'location_on' },
       color: theme.primary,
       onPress: onAddPoint,
       label: 'Ajouter un point',
     },
     {
       icon: isTracking
-        ? { ios: 'pause.fill', android: 'pause', web: 'pause' }
-        : { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' },
+        ? { ios: 'pause.fill', android: 'pause' }
+        : { ios: 'play.fill', android: 'play_arrow' },
       color: '#2F6BF6',
       onPress: onToggleTracking,
       label: isTracking ? 'Mettre en pause le suivi' : 'Démarrer le suivi',
     },
     {
       icon: isVisible
-        ? { ios: 'eye.slash.fill', android: 'visibility_off', web: 'visibility_off' }
-        : { ios: 'eye.fill', android: 'visibility', web: 'visibility' },
+        ? { ios: 'eye.slash.fill', android: 'visibility_off' }
+        : { ios: 'eye.fill', android: 'visibility' },
       color: '#7A7F87',
       onPress: onToggleVisible,
       label: isVisible ? 'Masquer le tracé' : 'Afficher le tracé',
     },
     {
-      icon: { ios: 'stop.fill', android: 'stop', web: 'stop' },
+      icon: { ios: 'stop.fill', android: 'stop' },
       color: theme.statusPending,
       onPress: onStop,
       label: 'Arrêter et effacer le relevé',
@@ -137,7 +137,7 @@ export function PlantationCaptureToolbar({
           accessibilityLabel={open ? 'Fermer les actions' : 'Ouvrir les actions'}
           style={({ pressed }) => [styles.fab, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
           <Animated.View style={{ transform: [{ rotate }] }}>
-            <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} size={30} tintColor="#ffffff" />
+            <SymbolView name={{ ios: 'plus', android: 'add' }} size={30} tintColor="#ffffff" />
           </Animated.View>
         </Pressable>
       </View>
@@ -145,16 +145,13 @@ export function PlantationCaptureToolbar({
   );
 }
 
-const shadow = Platform.select({
-  web: { boxShadow: '0 3px 8px rgba(0, 0, 0, 0.3)' },
-  default: {
-    shadowColor: '#000',
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 5,
-  },
-});
+const shadow = {
+  shadowColor: '#000',
+  shadowOpacity: 0.3,
+  shadowRadius: 6,
+  shadowOffset: { width: 0, height: 3 },
+  elevation: 5,
+};
 
 const styles = StyleSheet.create({
   backdrop: {

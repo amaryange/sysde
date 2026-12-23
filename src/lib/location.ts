@@ -1,5 +1,13 @@
 import * as Location from 'expo-location';
 
+function withTimeout<T>(operation: Promise<T>, timeoutMs: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race<T | null>([
+    operation,
+    new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 /** Waits up to `timeoutMs` for the next GPS fix (emulators emit one shortly after SET LOCATION). */
 function waitForNextFix(
   accuracy: Location.LocationAccuracy,
@@ -41,14 +49,27 @@ function waitForNextFix(
  */
 export async function getReliablePosition(
   accuracy: Location.LocationAccuracy = Location.Accuracy.Balanced,
+  maxAgeMs?: number,
 ): Promise<Location.LocationObject | null> {
+  const isFresh = (position: Location.LocationObject) =>
+    maxAgeMs === undefined || Date.now() - position.timestamp <= maxAgeMs;
+
   try {
-    return await Location.getCurrentPositionAsync({ accuracy });
+    const current = await withTimeout(Location.getCurrentPositionAsync({ accuracy }), 8000);
+    if (current && isFresh(current)) return current;
   } catch {
-    const lastKnown = await Location.getLastKnownPositionAsync();
-    if (lastKnown) return lastKnown;
-    return waitForNextFix(accuracy, 8000);
+    // Fall through to the most recent fix or the next emitted position.
   }
+  try {
+    const lastKnown = await withTimeout(Location.getLastKnownPositionAsync(
+      maxAgeMs === undefined ? undefined : { maxAge: maxAgeMs },
+    ), 2000);
+    if (lastKnown && isFresh(lastKnown)) return lastKnown;
+  } catch {
+    // Wait for the next fix instead.
+  }
+  const nextFix = await waitForNextFix(accuracy, 8000);
+  return nextFix && isFresh(nextFix) ? nextFix : null;
 }
 
 /** Requests foreground permission, returning whether it was granted. */
