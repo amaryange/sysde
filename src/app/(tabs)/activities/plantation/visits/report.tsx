@@ -40,6 +40,7 @@ import {
 import { useIsTablet } from '@/hooks/use-is-tablet';
 import { useTheme } from '@/hooks/use-theme';
 import { formatClockTime, formatShortDate } from '@/lib/date';
+import { printVisitReport, shareVisitReportPdf } from '@/lib/visit-report-pdf';
 
 const EMPTY_RECOMMENDATION: RecommendationFields = { causes: '', actionPlan: '', responsible: '' };
 
@@ -67,6 +68,46 @@ function StatusNotice({ report }: { report: VisitReport }) {
           {visaed ? '.' : ' ; le contrôleur peut le viser dans le bloc Clôture.'}
         </ThemedText>
       </View>
+    </View>
+  );
+}
+
+/** Once sent, the report can leave the device as the paper form's A4 PDF. */
+function ExportActions({ report }: { report: VisitReport }) {
+  const theme = useTheme();
+  const [busy, setBusy] = useState<'share' | 'print' | null>(null);
+  if (report.status === 'draft') return null;
+
+  async function run(action: 'share' | 'print') {
+    setBusy(action);
+    try {
+      await (action === 'share' ? shareVisitReportPdf(report) : printVisitReport(report));
+    } catch {
+      toast.error('Export impossible', { description: 'Le PDF du rapport n’a pas pu être créé. Réessayez.' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <View style={styles.exportRow}>
+      <View style={styles.exportPrimary}>
+        <PrimaryButton label="Partager le PDF" onPress={() => run('share')} isLoading={busy === 'share'} disabled={busy !== null} />
+      </View>
+      <Pressable
+        onPress={() => run('print')}
+        disabled={busy !== null}
+        accessibilityRole="button"
+        accessibilityLabel="Imprimer le rapport"
+        accessibilityState={{ disabled: busy !== null, busy: busy === 'print' }}
+        style={({ pressed }) => [
+          styles.secondary,
+          { borderColor: theme.backgroundSelected, opacity: busy !== null && busy !== 'print' ? 0.5 : 1 },
+          pressed && styles.pressed,
+        ]}>
+        <SymbolView name={{ ios: 'printer', android: 'print' }} size={18} tintColor={theme.text} />
+        <ThemedText type="smallBold">Imprimer</ThemedText>
+      </Pressable>
     </View>
   );
 }
@@ -323,6 +364,7 @@ export default function VisitReportScreen() {
 
         <View style={[styles.body, isTablet && styles.bodyTablet]}>
           <StatusNotice report={report} />
+          <ExportActions report={report} />
 
           <View style={styles.blockHeading}>
             <ThemedText type="smallBold" themeColor="primary" style={styles.eyebrow}>
@@ -401,4 +443,6 @@ const styles = StyleSheet.create({
   },
   secondaryTablet: { height: 68, borderRadius: 18, paddingHorizontal: Spacing.four },
   pressed: { opacity: 0.72 },
+  exportRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  exportPrimary: { flex: 1 },
 });
