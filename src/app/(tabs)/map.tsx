@@ -9,7 +9,7 @@ import { type LeafletMessage } from '@/components/leaflet-map-html';
 import { MapControlButton } from '@/components/map-control-button';
 import { MAP_BASE_URL } from '@/constants/map-url';
 import { Spacing } from '@/constants/theme';
-import { ensureLocationPermission, getReliablePosition } from '@/lib/location';
+import { ensureLocationAccess, getReliablePosition } from '@/lib/location';
 
 export default function MapScreen() {
   const webViewRef = useRef<WebViewHandle>(null);
@@ -36,8 +36,13 @@ export default function MapScreen() {
   const handleLocate = useCallback(async () => {
     setIsLocating(true);
     try {
-      if (!(await ensureLocationPermission())) {
-        toast.error('Localisation désactivée', { description: "Autorisez l'accès à la position pour vous situer sur la carte." });
+      const access = await ensureLocationAccess();
+      if (access === 'denied') {
+        toast.error('Accès à la position refusé', { description: "Autorisez l'accès à la position pour vous situer sur la carte." });
+        return;
+      }
+      if (access === 'disabled') {
+        toast.error('Localisation désactivée', { description: 'Activez la localisation du téléphone pour vous situer sur la carte.' });
         return;
       }
       const position = await getReliablePosition(Location.Accuracy.Balanced);

@@ -12,7 +12,7 @@ import { PlantationCaptureToolbar } from '@/components/plantation-capture-toolba
 import { MAP_BASE_URL } from '@/constants/map-url';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { ensureLocationPermission, getReliablePosition } from '@/lib/location';
+import { ensureLocationAccess, getReliablePosition } from '@/lib/location';
 
 function formatArea(ha: number): string {
   if (!ha) return '—';
@@ -57,11 +57,13 @@ export default function PlantationCaptureScreen() {
   useEffect(() => stopWatch, [stopWatch]);
 
   const ensurePermission = useCallback(async () => {
-    const granted = await ensureLocationPermission();
-    if (!granted) {
-      toast.error('Localisation désactivée', { description: "Autorisez l'accès à la position pour relever la plantation." });
+    const access = await ensureLocationAccess();
+    if (access === 'denied') {
+      toast.error('Accès à la position refusé', { description: "Autorisez l'accès à la position pour relever la plantation." });
+    } else if (access === 'disabled') {
+      toast.error('Localisation désactivée', { description: 'Activez la localisation du téléphone pour relever la plantation.' });
     }
-    return granted;
+    return access === 'granted';
   }, []);
 
   const handleMessage = useCallback((event: WebViewMessageEvent) => {

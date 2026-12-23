@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 
-import { ensureLocationPermission, getReliablePosition } from '@/lib/location';
+import { ensureLocationAccess, getReliablePosition } from '@/lib/location';
 
 /** A fix less precise than this cannot tell inside from outside a plantation. */
 const MAX_ACCURACY_METERS = 100;
@@ -27,8 +27,12 @@ export function distanceMeters(a: { latitude: number; longitude: number }, b: { 
  */
 export async function checkOnSite(target: OnSiteTarget): Promise<OnSiteResult> {
   try {
-    if (!(await ensureLocationPermission())) {
-      return { ok: false, title: 'Localisation désactivée', description: 'Autorisez la localisation pour vérifier votre présence sur la plantation.' };
+    const access = await ensureLocationAccess();
+    if (access === 'denied') {
+      return { ok: false, title: 'Accès à la position refusé', description: 'Autorisez l’accès à la position pour vérifier votre présence sur la plantation.' };
+    }
+    if (access === 'disabled') {
+      return { ok: false, title: 'Localisation désactivée', description: 'Activez la localisation du téléphone pour vérifier votre présence sur la plantation.' };
     }
     const position = await getReliablePosition(Location.Accuracy.High, 30_000);
     if (!position) {

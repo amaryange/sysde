@@ -9,7 +9,7 @@ import { Spacing } from '@/constants/theme';
 import type { Coordinates, ReportHeader } from '@/data/visit-report';
 import { useTheme } from '@/hooks/use-theme';
 import { formatShortDate, parseCalendarDate } from '@/lib/date';
-import { ensureLocationPermission, getReliablePosition } from '@/lib/location';
+import { ensureLocationAccess, getReliablePosition } from '@/lib/location';
 
 import { ChoiceGroup, FieldGrid, FormSection, ReadOnlyGrid, SourceLegend, YES_NO } from './form-kit';
 
@@ -19,15 +19,16 @@ type HeaderBlockProps = {
   readOnly: boolean;
 };
 
-type LocateState = 'idle' | 'locating' | 'denied' | 'failed';
+type LocateState = 'idle' | 'locating' | 'denied' | 'disabled' | 'failed';
 
 const formatDegrees = (value: number) => value.toFixed(6);
 
-type PositionResult = { ok: true; coordinates: Coordinates } | { ok: false; reason: 'denied' | 'failed' };
+type PositionResult = { ok: true; coordinates: Coordinates } | { ok: false; reason: 'denied' | 'disabled' | 'failed' };
 
 /** One GPS fix, as the coordinates the form records. */
 async function readPosition(): Promise<PositionResult> {
-  if (!(await ensureLocationPermission())) return { ok: false, reason: 'denied' };
+  const access = await ensureLocationAccess();
+  if (access !== 'granted') return { ok: false, reason: access };
   const position = await getReliablePosition(Location.Accuracy.High, 60_000);
   if (!position) return { ok: false, reason: 'failed' };
   return {
@@ -81,6 +82,8 @@ export function HeaderBlock({ header, onChange, readOnly }: HeaderBlockProps) {
       ? 'Localisation en cours…'
       : locateState === 'denied'
         ? 'Localisation refusée : autorisez-la pour enregistrer les coordonnées.'
+        : locateState === 'disabled'
+          ? 'Localisation du téléphone désactivée : activez-la, puis actualisez.'
         : locateState === 'failed'
           ? 'Aucune position reçue. Placez-vous dans un endroit dégagé, puis réessayez.'
           : coordinates?.accuracy != null
